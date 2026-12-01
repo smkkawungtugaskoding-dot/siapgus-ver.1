@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiApgus — Sistem Aplikasi Guru Sekolah</title>
+  <link id="gas-favicon" rel="icon" href="" />
+  <link id="gas-shortcut-favicon" rel="shortcut icon" href="" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #F4F7F6; color: #1E293B; }
+    .hidden-panel { display: none !important; }
+    @media print { .no-print { display: none !important; } body { background: #FFFFFF !important; } }
+  </style>
+</head>
+<body class="min-h-screen">
+  <!-- LOGIN VIEW (Tanpa ikon garis tiga) -->
+  <div id="login-view" class="min-h-screen flex items-center justify-center p-4 sm:p-8 bg-gradient-to-br from-[#EEF5F3] via-[#F7F9F8] to-[#EBF1F6]">
+    <main class="w-full max-w-md bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-5">
+      <div class="flex flex-col items-center text-center space-y-2">
+        <div class="w-16 h-16 rounded-2xl bg-[#F4F8F7] border border-teal-200/70 p-1.5 flex items-center justify-center">
+          <img id="login-logo" src="" alt="Logo Sekolah" class="w-full h-full object-contain rounded-xl hidden" />
+          <span id="login-logo-fallback" class="text-teal-700 font-bold text-lg">SG</span>
+        </div>
+        <h1 id="login-school-name" class="text-xl font-bold text-slate-900">Masuk ke SiApgus</h1>
+        <p id="login-school-sub" class="text-xs text-slate-500">Sistem Aplikasi Guru Sekolah (Google Sheets)</p>
+      </div>
+
+      <div class="flex gap-1 bg-slate-100 p-1 rounded-xl">
+        <button type="button" id="tab-btn-login" onclick="switchAuthTab('login')" class="flex-1 py-2 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-xs">Masuk</button>
+        <button type="button" id="tab-btn-reg" onclick="switchAuthTab('register')" class="flex-1 py-2 text-xs font-semibold rounded-lg text-slate-600">Daftar Baru</button>
+      </div>
+
+      <div id="first-run-hint" class="hidden text-xs p-3 rounded-xl bg-[#EEF6F4] border border-teal-200 text-teal-900 space-y-2">
+        <p class="font-medium">Belum ada akun terdaftar. Silakan buat Username &amp; Password melalui menu Daftar Baru.</p>
+        <button type="button" onclick="switchAuthTab('register')" class="px-3 py-1.5 rounded-lg bg-teal-700 text-white font-medium">Buat Akun Pertama</button>
+      </div>
+
+      <div id="auth-alert" class="hidden text-xs p-3 rounded-xl border"></div>
+
+      <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4" autocomplete="off">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Peran Pengguna (Role)</label>
+          <select id="login-role" class="w-full h-11 px-3 rounded-xl border border-slate-200 bg-white text-sm">
+            <option value="admin">Admin Sekolah</option>
+            <option value="guru">Guru / Wali Kelas</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Username</label>
+          <input id="login-username" type="text" class="w-full h-11 px-3 rounded-xl border border-slate-200 text-sm" placeholder="Masukkan username terdaftar" autocomplete="off" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Password</label>
+          <div class="relative">
+            <input id="login-password" type="password" class="w-full h-11 pl-3 pr-16 rounded-xl border border-slate-200 text-sm" placeholder="Masukkan password" autocomplete="new-password" />
+            <button type="button" id="btn-eye-login" onclick="togglePass('login-password', 'btn-eye-login')" class="absolute right-2.5 top-2.5 px-2 py-1 rounded-lg text-xs text-slate-500 hover:bg-slate-100">Lihat</button>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-600 font-medium">Kode Captcha: <strong id="captcha-code" class="font-mono tracking-widest text-teal-800 text-sm ml-1"></strong></span>
+            <button type="button" onclick="refreshCaptcha()" class="text-teal-700 hover:underline font-medium">Muat Ulang</button>
+          </div>
+          <input id="captcha-input" type="text" class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm font-mono uppercase" placeholder="Ketik kode captcha" autocomplete="off" />
+        </div>
+        <button type="submit" id="btn-login-submit" class="w-full h-11 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium">Masuk Aplikasi</button>
+        <div class="text-center text-xs text-slate-500">
+          Belum punya akun? <button type="button" onclick="switchAuthTab('register')" class="font-semibold text-teal-700 hover:underline">Daftar Baru</button>
+        </div>
+      </form>
+
+      <form id="form-register" onsubmit="handleRegister(event)" class="space-y-4 hidden-panel" autocomplete="off">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Daftar Sebagai (Role)</label>
+          <select id="reg-role" class="w-full h-11 px-3 rounded-xl border border-slate-200 bg-white text-sm">
+            <option value="admin">Admin Sekolah</option>
+            <option value="guru">Guru / Wali Kelas</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Nama Lengkap</label>
+          <input id="reg-fullname" type="text" class="w-full h-11 px-3 rounded-xl border border-slate-200 text-sm" placeholder="Nama lengkap &amp; gelar" autocomplete="off" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Username Baru</label>
+          <input id="reg-username" type="text" class="w-full h-11 px-3 rounded-xl border border-slate-200 text-sm" placeholder="Huruf kecil/angka, min. 3 karakter" autocomplete="off" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Password Baru</label>
+          <div class="relative">
+            <input id="reg-password" type="password" class="w-full h-11 pl-3 pr-16 rounded-xl border border-slate-200 text-sm" placeholder="Minimal 4 karakter" autocomplete="new-password" />
+            <button type="button" id="btn-eye-reg" onclick="togglePass('reg-password', 'btn-eye-reg')" class="absolute right-2.5 top-2.5 px-2 py-1 rounded-lg text-xs text-slate-500 hover:bg-slate-100">Lihat</button>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-600 font-medium">Captcha Pendaftaran: <strong id="reg-captcha-code" class="font-mono tracking-widest text-teal-800 text-sm ml-1"></strong></span>
+            <button type="button" onclick="refreshCaptcha()" class="text-teal-700 hover:underline font-medium">Muat Ulang</button>
+          </div>
+          <input id="reg-captcha-input" type="text" class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm font-mono uppercase" placeholder="Ketik kode captcha" autocomplete="off" />
+        </div>
+        <button type="submit" id="btn-reg-submit" class="w-full h-11 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium">Simpan Pendaftaran</button>
+        <div class="text-center text-xs text-slate-500">
+          Sudah punya akun? <button type="button" onclick="switchAuthTab('login')" class="font-semibold text-teal-700 hover:underline">Kembali ke Login</button>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <!-- MAIN SHELL (Garis tiga hanya ada pada sidebar) -->
+  <div id="app-shell" class="hidden-panel min-h-screen flex">
+    <aside id="gas-sidebar" class="w-64 bg-white border-r border-slate-200 flex flex-col justify-between no-print shrink-0">
+      <div>
+        <div class="p-4 border-b border-slate-100 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img id="sb-logo" src="" alt="Logo" class="w-9 h-9 rounded-lg object-contain border border-slate-200 p-0.5 hidden shrink-0" />
+            <div class="min-w-0">
+              <div class="font-bold text-sm text-slate-900">SiApgus</div>
+              <div id="sb-school" class="text-[11px] text-slate-500 truncate"></div>
+            </div>
+          </div>
+          <button type="button" onclick="toggleSidebar()" title="Tutup / Buka Sidebar" class="w-8 h-8 rounded-lg border border-slate-200 text-slate-600 hover:bg-teal-50 hover:text-teal-700 flex items-center justify-center shrink-0">&#9776;</button>
+        </div>
+        <div class="px-4 py-3 border-b border-slate-100 bg-[#F8FBFA] text-xs">
+          <div id="sb-role" class="text-teal-700 font-semibold"></div>
+          <div id="sb-user" class="font-bold text-slate-800 truncate mt-0.5"></div>
+        </div>
+        <nav id="sb-nav" class="p-3 space-y-1 text-sm"></nav>
+      </div>
+      <div class="p-3 border-t border-slate-100">
+        <button type="button" onclick="logoutApp()" class="w-full py-2.5 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-100">Keluar Aplikasi</button>
+      </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="h-16 bg-white border-b border-slate-200 px-5 flex items-center justify-between no-print">
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" onclick="toggleSidebar()" class="w-9 h-9 rounded-xl border border-slate-200 text-slate-700 hover:bg-teal-50 hover:text-teal-700 flex items-center justify-center shrink-0">&#9776;</button>
+          <div class="min-w-0">
+            <div id="hdr-title" class="text-sm font-bold text-slate-800 truncate"></div>
+            <div id="hdr-sub" class="text-[11px] text-slate-500 truncate"></div>
+          </div>
+        </div>
+        <button type="button" onclick="logoutApp()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs text-rose-600 font-semibold hover:bg-rose-50">Keluar</button>
+      </header>
+      <main id="main-content" class="p-4 sm:p-7 max-w-6xl w-full mx-auto space-y-6"></main>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFIKASI OTOMATIS -->
+  <div id="gas-toast" class="hidden-panel fixed top-5 right-5 z-50 max-w-sm w-[calc(100vw-2.5rem)] no-print">
+    <div id="gas-toast-box" class="bg-white rounded-2xl border shadow-lg p-4 flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <div id="gas-toast-title" class="text-xs font-bold"></div>
+        <div id="gas-toast-msg" class="text-xs text-slate-600 mt-0.5 break-words"></div>
+      </div>
+      <button type="button" onclick="hideNotice()" class="text-slate-400 hover:text-slate-700 font-bold px-1.5 py-0.5 rounded-lg hover:bg-slate-100">×</button>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI -->
+  <div id="confirm-modal" class="hidden-panel fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 space-y-4 shadow-lg">
+      <h3 id="confirm-title" class="font-bold text-lg text-slate-900">Konfirmasi</h3>
+      <p id="confirm-msg" class="text-sm text-slate-600"></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeConfirm()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700">Batal</button>
+        <button type="button" id="confirm-yes" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var state = {
+      session: null,
+      db: null,
+      activeTab: 'dashboard',
+      captcha: '',
+      regCaptcha: '',
+      siswaFilter: '',
+      guruFilter: '',
+      editStudent: null,
+      showStudentForm: false,
+      editTeacher: null,
+      showTeacherForm: false,
+      editTs: null,
+      editWk: null,
+      editJournal: null,
+      selectedTsId: '',
+      tahunPelajaran: '2025/2026',
+      semester: 'Ganjil',
+      absensiTanggal: new Date().toISOString().slice(0, 10),
+      pendingLogoUrl: '',
+      notice: null
+    };
+
+    var confirmCallback = null;
+
+    function esc(v) {
+      return String(v === null || v === undefined ? '' : v)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    var noticeTimer = null;
+
+    function hideNotice() {
+      if (noticeTimer) {
+        clearTimeout(noticeTimer);
+        noticeTimer = null;
+      }
+      state.notice = null;
+      var toast = document.getElementById('gas-toast');
+      if (toast) toast.classList.add('hidden-panel');
+    }
+
+    function showNotice(type, text) {
+      if (!text) return;
+      if (noticeTimer) {
+        clearTimeout(noticeTimer);
+      }
+      state.notice = { type: type, text: text };
+      var toast = document.getElementById('gas-toast');
+      var box = document.getElementById('gas-toast-box');
+      var titleEl = document.getElementById('gas-toast-title');
+      var msgEl = document.getElementById('gas-toast-msg');
+      if (toast && box && titleEl && msgEl) {
+        var ok = type === 'success';
+        box.className = 'bg-white rounded-2xl border shadow-lg p-4 flex items-start justify-between gap-3 ' + (ok ? 'border-emerald-200' : 'border-rose-200');
+        titleEl.className = 'text-xs font-bold ' + (ok ? 'text-emerald-800' : 'text-rose-800');
+        titleEl.textContent = ok ? 'Berhasil' : 'Peringatan';
+        msgEl.textContent = text;
+        toast.classList.remove('hidden-panel');
+      }
+      noticeTimer = setTimeout(function () {
+        hideNotice();
+      }, 3000);
+    }
+
+    function openConfirm(title, message, onYes) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = message;
+      confirmCallback = onYes;
+      document.getElementById('confirm-modal').classList.remove('hidden-panel');
+    }
+
+    function closeConfirm() {
+      confirmCallback = null;
+      document.getElementById('confirm-modal').classList.add('hidden-panel');
+    }
+
+    document.getElementById('confirm-yes').onclick = function () {
+      var cb = confirmCallback;
+      closeConfirm();
+      if (cb) cb();
+    };
+
+    function genCaptchaStr() {
+      var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      var code = '';
+      for (var i = 0; i < 5; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
+      return code;
+    }
+
+    function refreshCaptcha() {
+      state.captcha = genCaptchaStr();
+      state.regCaptcha = genCaptchaStr();
+      document.getElementById('captcha-code').textContent = state.captcha;
+      document.getElementById('reg-captcha-code').textContent = state.regCaptcha;
+      document.getElementById('captcha-input').value = '';
+      document.getElementById('reg-captcha-input').value = '';
+    }
+
+    function togglePass(inputId, btnId) {
+      var el = document.getElementById(inputId);
+      var btn = document.getElementById(btnId);
+      var show = el.type === 'password';
+      el.type = show ? 'text' : 'password';
+      if (btn) btn.textContent = show ? 'Tutup' : 'Lihat';
+    }
+
+    function switchAuthTab(mode) {
+      var isLogin = mode === 'login';
+      document.getElementById('form-login').classList.toggle('hidden-panel', !isLogin);
+      document.getElementById('form-register').classList.toggle('hidden-panel', isLogin);
+      document.getElementById('tab-btn-login').className = 'flex-1 py-2 text-xs font-semibold rounded-lg ' + (isLogin ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600');
+      document.getElementById('tab-btn-reg').className = 'flex-1 py-2 text-xs font-semibold rounded-lg ' + (!isLogin ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600');
+      document.getElementById('auth-alert').classList.add('hidden');
+      document.getElementById('login-username').value = '';
+      document.getElementById('login-password').value = '';
+      document.getElementById('reg-fullname').value = '';
+      document.getElementById('reg-username').value = '';
+      document.getElementById('reg-password').value = '';
+      refreshCaptcha();
+    }
+
+    function showAuthAlert(msg, isOk) {
+      var el = document.getElementById('auth-alert');
+      el.textContent = msg;
+      el.className = 'text-xs p-3 rounded-xl border ' + (isOk ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800');
+      el.classList.remove('hidden');
+    }
+
+    function applyBranding(sp) {
+      if (!sp) return;
+      if (sp.namaSekolah) {
+        document.getElementById('login-school-sub').textContent = sp.namaSekolah;
+        document.title = 'SiApgus — ' + sp.namaSekolah;
+      }
+      var hasLogo = Boolean(sp.logoUrl);
+      var loginImg = document.getElementById('login-logo');
+      var loginFallback = document.getElementById('login-logo-fallback');
+      var sbImg = document.getElementById('sb-logo');
+      if (hasLogo) {
+        loginImg.src = sp.logoUrl;
+        loginImg.classList.remove('hidden');
+        loginFallback.classList.add('hidden');
+        sbImg.src = sp.logoUrl;
+        sbImg.classList.remove('hidden');
+        document.getElementById('gas-favicon').href = sp.logoUrl;
+        document.getElementById('gas-shortcut-favicon').href = sp.logoUrl;
+      } else {
+        loginImg.classList.add('hidden');
+        loginFallback.classList.remove('hidden');
+        sbImg.classList.add('hidden');
+      }
+    }
+
+    function loadPublicSchool() {
+      google.script.run.withSuccessHandler(function (info) {
+        if (!info) return;
+        applyBranding(info.schoolProfile || info);
+        var hint = document.getElementById('first-run-hint');
+        if (typeof info.registeredCount === 'number' && info.registeredCount === 0) {
+          hint.classList.remove('hidden');
+        } else {
+          hint.classList.add('hidden');
+        }
+      }).getPublicSchoolInfo();
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      var codeIn = document.getElementById('captcha-input').value.trim().toUpperCase();
+      if (codeIn !== state.captcha) {
+        showAuthAlert('Kode Captcha tidak sesuai.', false);
+        refreshCaptcha();
+        return;
+      }
+      var btn = document.getElementById('btn-login-submit');
+      btn.disabled = true;
+      btn.textContent = 'Memproses...';
+      var payload = {
+        role: document.getElementById('login-role').value,
+        username: document.getElementById('login-username').value.trim(),
+        password: document.getElementById('login-password').value
+      };
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          btn.textContent = 'Masuk Aplikasi';
+          document.getElementById('login-username').value = '';
+          document.getElementById('login-password').value = '';
+          refreshCaptcha();
+          state.session = res.session;
+          state.db = res.database;
+          state.pendingLogoUrl = (res.database.schoolProfile && res.database.schoolProfile.logoUrl) || '';
+          state.activeTab = 'dashboard';
+          renderApp();
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.textContent = 'Masuk Aplikasi';
+          showAuthAlert(err.message || 'Gagal masuk ke sistem.', false);
+          document.getElementById('login-password').value = '';
+          refreshCaptcha();
+        })
+        .loginUser(payload);
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      var codeIn = document.getElementById('reg-captcha-input').value.trim().toUpperCase();
+      if (codeIn !== state.regCaptcha) {
+        showAuthAlert('Kode Captcha pendaftaran tidak sesuai.', false);
+        refreshCaptcha();
+        return;
+      }
+      var btn = document.getElementById('btn-reg-submit');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+      var payload = {
+        role: document.getElementById('reg-role').value,
+        fullName: document.getElementById('reg-fullname').value.trim(),
+        username: document.getElementById('reg-username').value.trim(),
+        password: document.getElementById('reg-password').value
+      };
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Pendaftaran';
+          switchAuthTab('login');
+          document.getElementById('login-role').value = payload.role;
+          document.getElementById('first-run-hint').classList.add('hidden');
+          showAuthAlert(res.message, true);
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Pendaftaran';
+          showAuthAlert(err.message || 'Gagal daftar.', false);
+        })
+        .registerUser(payload);
+    }
+
+    function toggleSidebar() {
+      document.getElementById('gas-sidebar').classList.toggle('hidden-panel');
+    }
+
+    function logoutApp() {
+      var lastSp = state.db && state.db.schoolProfile ? state.db.schoolProfile : null;
+      state.session = null;
+      state.db = null;
+      document.getElementById('login-username').value = '';
+      document.getElementById('login-password').value = '';
+      refreshCaptcha();
+      document.getElementById('app-shell').classList.add('hidden-panel');
+      document.getElementById('login-view').classList.remove('hidden-panel');
+      if (lastSp) applyBranding(lastSp);
+      loadPublicSchool();
+    }
+
+    function getWaliClasses() {
+      if (!state.db || !state.session || state.session.role !== 'guru') return [];
+      return (state.db.homeroomTeachers || []).filter(function (h) {
+        return String(h.namaGuru).toLowerCase() === String(state.session.fullName).toLowerCase();
+      });
+    }
+
+    function renderApp() {
+      document.getElementById('login-view').classList.add('hidden-panel');
+      document.getElementById('app-shell').classList.remove('hidden-panel');
+      var sp = state.db.schoolProfile || {};
+      applyBranding(sp);
+      document.getElementById('sb-school').textContent = sp.namaSekolah || 'Sekolah';
+      document.getElementById('sb-role').textContent = state.session.role === 'admin' ? 'Administrator' : (getWaliClasses().length > 0 ? 'Guru & Wali Kelas' : 'Guru Mata Pelajaran');
+      document.getElementById('sb-user').textContent = state.session.fullName;
+      document.getElementById('hdr-title').textContent = sp.namaSekolah || 'SiApgus';
+      document.getElementById('hdr-sub').textContent = 'SiApgus · ' + (state.session.role === 'admin' ? 'Mode Admin' : 'Mode Guru');
+      renderNav();
+      renderContent();
+    }
+
+    function renderNav() {
+      var nav = document.getElementById('sb-nav');
+      var isWali = getWaliClasses().length > 0;
+      var items = state.session.role === 'admin'
+        ? [
+            { id: 'dashboard', label: 'Dashboard' },
+            { id: 'siswa', label: 'Menu Siswa' },
+            { id: 'guru', label: 'Menu Guru' },
+            { id: 'guru_mapel', label: 'Guru Mata Pelajaran' },
+            { id: 'wali_kelas', label: 'Wali Kelas' },
+            { id: 'profil', label: 'Setting Profil' }
+          ]
+        : [
+            { id: 'dashboard', label: 'Dashboard' },
+            { id: 'jurnal', label: 'Jurnal Pembelajaran' },
+            { id: 'penilaian', label: 'Rapor · Data Penilaian' }
+          ].concat(isWali ? [
+            { id: 'absensi', label: 'Rapor · Absensi Siswa' },
+            { id: 'cetak_rapor', label: 'Rapor · Cetak Rapor' }
+          ] : []);
+
+      nav.innerHTML = items.map(function (it) {
+        var cls = state.activeTab === it.id ? 'bg-teal-700 text-white' : 'text-slate-700 hover:bg-slate-100';
+        return '<button type="button" onclick="setTab(\'' + it.id + '\')" class="w-full text-left px-3.5 py-2.5 rounded-xl font-medium transition-colors ' + cls + '">' + esc(it.label) + '</button>';
+      }).join('');
+    }
+
+    function setTab(id) {
+      state.activeTab = id;
+      state.notice = null;
+      renderNav();
+      renderContent();
+    }
+
+    function updateDbAndRender(nextDb, msg) {
+      state.db = nextDb;
+      if (nextDb && nextDb.schoolProfile) {
+        applyBranding(nextDb.schoolProfile);
+        document.getElementById('sb-school').textContent = nextDb.schoolProfile.namaSekolah || 'Sekolah';
+        document.getElementById('hdr-title').textContent = nextDb.schoolProfile.namaSekolah || 'SiApgus';
+      }
+      renderNav();
+      renderContent();
+      if (msg) {
+        showNotice('success', msg);
+      }
+    }
+
+    function renderContent() {
+      var el = document.getElementById('main-content');
+      var noticeHtml = '';
+
+      if (state.activeTab === 'dashboard') {
+        el.innerHTML = noticeHtml + renderDashboardHtml();
+      } else if (state.activeTab === 'siswa') {
+        el.innerHTML = noticeHtml + renderSiswaHtml();
+      } else if (state.activeTab === 'guru') {
+        el.innerHTML = noticeHtml + renderGuruHtml();
+      } else if (state.activeTab === 'guru_mapel') {
+        el.innerHTML = noticeHtml + renderGuruMapelHtml();
+      } else if (state.activeTab === 'wali_kelas') {
+        el.innerHTML = noticeHtml + renderWaliKelasHtml();
+      } else if (state.activeTab === 'profil') {
+        el.innerHTML = noticeHtml + renderProfilHtml();
+      } else if (state.activeTab === 'jurnal') {
+        el.innerHTML = noticeHtml + renderJurnalHtml();
+      } else if (state.activeTab === 'penilaian') {
+        el.innerHTML = noticeHtml + renderPenilaianHtml();
+      } else if (state.activeTab === 'absensi') {
+        el.innerHTML = noticeHtml + renderAbsensiHtml();
+      } else if (state.activeTab === 'cetak_rapor') {
+        el.innerHTML = noticeHtml + renderCetakRaporHtml();
+      }
+    }
+
+    function renderDashboardHtml() {
+      var students = state.db.students || [];
+      var teachers = state.db.teachers || [];
+      var classes = state.db.classes || [];
+      var subjects = state.db.subjects || [];
+      var loginTime = state.session.loginAt ? new Date(state.session.loginAt).toLocaleString('id-ID') : '-';
+      var cards = [
+        { label: 'Total Siswa', val: students.length, bg: 'bg-[#E6F4F1] border-[#BBE2DA] text-[#0F524A]' },
+        { label: 'Total Guru', val: teachers.length, bg: 'bg-[#EAF1FB] border-[#C5D8F6] text-[#1D4E89]' },
+        { label: 'Jumlah Kelas & Rombel', val: classes.length, bg: 'bg-[#FEF3E6] border-[#F7D7B2] text-[#8C4A08]' },
+        { label: 'Mata Pelajaran', val: subjects.length, bg: 'bg-[#F3ECFB] border-[#D9C5F4] text-[#5B2C82]' }
+      ];
+      var statsRows = classes.map(function (c) {
+        var list = students.filter(function (s) { return s.kelas === c.kodeKelas; });
+        var l = list.filter(function (s) { return s.jenisKelamin === 'Laki-laki'; }).length;
+        var p = list.filter(function (s) { return s.jenisKelamin === 'Perempuan'; }).length;
+        return '<div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 flex justify-between items-center text-xs">'
+          + '<div><span class="font-bold text-slate-800">Kelas ' + esc(c.kodeKelas) + '</span><span class="text-slate-500 ml-2">L: ' + l + ' · P: ' + p + '</span></div>'
+          + '<span class="font-mono font-bold text-teal-800">' + list.length + ' siswa</span></div>';
+      }).join('');
+
+      return '<div class="space-y-6">'
+        + '<div class="bg-white rounded-2xl border border-slate-200/80 p-6 space-y-2">'
+        + '<h1 class="text-2xl font-bold text-slate-900">Hi, ' + esc(state.session.fullName) + '</h1>'
+        + '<p class="text-xs text-slate-500">Waktu Login: ' + esc(loginTime) + ' · Terhubung Database Google Spreadsheet</p>'
+        + '<p class="text-sm text-slate-600 pt-1">SiApgus mengintegrasikan pengelolaan data siswa, tenaga pendidik, penugasan mata pelajaran, wali kelas, jurnal pembelajaran, absensi, dan rapor sekolah secara otomatis.</p>'
+        + '</div>'
+        + '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">'
+        + cards.map(function (c) {
+          return '<div class="p-5 rounded-2xl border ' + c.bg + '"><div class="text-xs font-medium opacity-80">' + c.label + '</div><div class="text-3xl font-bold font-mono mt-1">' + c.val + '</div></div>';
+        }).join('')
+        + '</div>'
+        + '<div class="bg-white rounded-2xl border border-slate-200/80 p-6 space-y-4">'
+        + '<h2 class="font-bold text-base text-slate-900">Statistik Siswa per Kelas</h2>'
+        + '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">' + (statsRows || '<p class="text-xs text-slate-500">Belum ada data kelas.</p>') + '</div>'
+        + '</div></div>';
+    }
+
+    // --- SISWA ---
+    function renderSiswaHtml() {
+      var list = (state.db.students || []).filter(function (s) {
+        return String(s.namaSiswa).toLowerCase().indexOf(state.siswaFilter.toLowerCase()) !== -1;
+      });
+      var es = state.editStudent;
+      var formHtml = state.showStudentForm
+        ? '<form onsubmit="submitStudent(event)" class="p-4 rounded-xl bg-[#F7FAF9] border border-teal-200 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">'
+          + '<div class="md:col-span-5"><label class="block text-xs font-medium text-slate-600 mb-1">Nama Siswa</label><input id="f-s-nama" required value="' + esc(es ? es.namaSiswa : '') + '" class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm" /></div>'
+          + '<div class="md:col-span-3"><label class="block text-xs font-medium text-slate-600 mb-1">Jenis Kelamin</label><select id="f-s-jk" class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm"><option value="Laki-laki" ' + (!es || es.jenisKelamin === 'Laki-laki' ? 'selected' : '') + '>Laki-laki</option><option value="Perempuan" ' + (es && es.jenisKelamin === 'Perempuan' ? 'selected' : '') + '>Perempuan</option></select></div>'
+          + '<div class="md:col-span-2"><label class="block text-xs font-medium text-slate-600 mb-1">Kelas</label><select id="f-s-t" class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm">' + ['7', '8', '9'].map(function (t) { return '<option value="' + t + '" ' + (es && String(es.tingkat) === t ? 'selected' : '') + '>Kelas ' + t + '</option>'; }).join('') + '</select></div>'
+          + '<div class="md:col-span-2"><label class="block text-xs font-medium text-slate-600 mb-1">Rombel</label><select id="f-s-r" class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm">' + ['A', 'B', 'C', 'D'].map(function (r) { return '<option value="' + r + '" ' + (es && String(es.rombel) === r ? 'selected' : '') + '>Rombel ' + r + '</option>'; }).join('') + '</select></div>'
+          + '<div class="md:col-span-12 flex justify-end gap-2"><button type="button" onclick="state.showStudentForm=false;state.editStudent=null;renderContent()" class="px-4 py-2 rounded-lg border border-slate-200 bg-white text-xs">Cancel</button><button type="submit" class="px-4 py-2 rounded-lg bg-teal-700 text-white text-xs font-medium">Simpan</button></div>'
+          + '</form>'
+        : '';
+
+      return '<div class="bg-white rounded-2xl border border-slate-200/80 p-6 space-y-4">'
+        + '<div class="flex flex-wrap justify-between items-center gap-3">'
+        + '<div><h1 class="text-xl font-bold text-slate-900">Data Siswa (' + list.length + ')</h1><p class="text-xs text-slate-500">Tersortir otomatis sesuai abjad.</p></div>'
+        + '<div class="flex flex-wrap gap-2">'
+        + '<button type="button" onclick="state.showStudentForm=true;state.editStudent=null;renderContent()" class="px-3.5 py-2 rounded-xl bg-teal-700 text-white text-xs font-medium">+ Tambah Siswa</button>'
+        + '<button type="button" onclick="exportSiswaXlsx()" class="px-3 py-2 rounded-xl border border-teal-200 bg-teal-50 text-teal-800 text-xs font-medium">Export XLSX</button>'
+        + '<label class="px-3 py-2 rounded-xl border border-sky-200 bg-sky-50 text-sky-800 text-xs font-medium cursor-pointer">Import XLSX<input type="file" accept=".xlsx,.xls" onchange="importSiswaXlsx(event)" class="hidden" /></label>'
+        + '<button type="button" onclick="deleteAllSheet(\'Siswa\', \'Hapus Semua Data Siswa\')" class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-medium">Hapus Semua Data</button>'
+        + '</div></div>'
+        + formHtml
+        + '<input type="text" value="' + esc(state.siswaFilter) + '" oninput="state.siswaFilter=this.value;renderContent()" placeholder="Filter nama siswa..." class="w-full max-w-sm h-10 px-3 rounded-xl border border-slate-200 text-sm" />'
+        + '<div class="overflow-x-auto border border-slate-200 rounded-xl"><table class="w-full text-left text-sm">'
+        + '<thead class="bg-slate-50 border-b text-xs text-slate-600"><tr><th class="p-3">No</th><th class="p-3">Nama Siswa</th><th class="p-3">Jenis Kelamin</th><th class="p-3">Kelas</th><th class="p-3 text-right">Aksi</th></tr></thead>'
+        + '<tbody class="divide-y">'
+        + (list.length === 0 ? '<tr><td colspan="5" class="p-6 text-center text-xs text-slate-500">Belum ada data siswa.</td></tr>' : list.map(function (s, i) {
+          return '<tr><td class="p-2.5 text-xs font-mono text-slate-500">' + (i + 1) + '</td><td class="p-2.5 font-medium">' + esc(s.namaSiswa) + '</td><td class="p-2.5">' + esc(s.jenisKelamin) + '</td><td class="p-2.5 font-mono">' + esc(s.kelas) + '</td>'
+            + '<td class="p-2.5 text-right space-x-2"><button type="button" onclick="editSiswaById(\'' + esc(s.id) + '\')" class="text-xs text-slate-700 underline">Edit</button><button type="button" onclick="deleteById(\'Siswa\',\'' + esc(s.id) + '\')" class="text-xs text-rose-600 underline">Hapus</button></td></tr>';
+        }).join(''))
+        + '</tbody></table></div></div>';
+    }
+
+    function submitStudent(e) {
+      e.preventDefault();
+      var item = {
+        id: state.editStudent ? state.editStudent.id : '',
+        namaSiswa: document.getElementById('f-s-nama').value.trim(),
+        jenisKelamin: document.getElementById('f-s-jk').value,
+        tingkat: document.getElementById('f-s-t').value,
+        rombel: document.getElementById('f-s-r').value
+      };
+      google.script.run.withSuccessHandler(function (db) {
+        state.showStudentForm = false;
+        state.editStudent = null;
+        updateDbAndRender(db, 'Data siswa tersimpan.');
+      }).saveStudent(item);
+    }
+
+    function editSiswaById(id) {
+      state.editStudent = (state.db.students || []).find(function (s) { return s.id === id; }) || null;
+      state.showStudentForm = true;
+      renderContent();
+    }
+
+    function exportSiswaXlsx() {
+      var rows = (state.db.students || []).map(function (s, i) {
+        return { No: i + 1, 'Nama Siswa': s.namaSiswa, 'Jenis Kelamin': s.jenisKelamin, Kelas: s.kelas };
+      });
+      var ws = XLSX.utils.json_to_sheet(rows);
+      var wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Data Siswa');
+      XLSX.writeFile(wb, 'Data_Siswa_SiApgus.xlsx');
+    }
+
+    function importSiswaXlsx(e) {
+      var file = e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        var wb = XLSX.read(ev.target.result, { type: 'array' });
+        var json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        var rows = json.map(function (r) {
+          return {
+            namaSiswa: r['Nama Siswa'] || r['namaSiswa'] || r['Nama'] || '',
+            jenisKelamin: r['Jenis Kelamin'] || r['jenisKelamin'] || 'Laki-laki',
+            kelas: r['Kelas'] || r['kelas'] || '7A'
+          };
+        }).filter(function (r) { return r.namaSiswa; });
+        google.script.run.withSuccessHandler(function (db) {
+          updateDbAndRender(db, rows.length + ' siswa berhasil diimpor.');
+        }).importStudents(rows);
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // --- GURU ---
+    function renderGuruHtml() {
+      var list = (state.db.teachers || []).filter(function (t) {
+        return String(t.namaGuru).toLowerCase().indexOf(state.guruFilter.toLowerCase()) !== -1;
+      });
+      var et = state.editTeacher;
+      var formHtml = state.showTeacherForm
+        ? '<form onsubmit="submitTeacher(event)" class="p-4 rounded-xl bg-[#F7FAF9] border border-teal-200 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">'
+          + '<div class="md:col-span-5"><label class="block text-xs font-medium text-slate-600 mb-1">Nama Guru</label><input id="f-g-nama" required value="' + esc(et ? et.namaGuru : '') + '" class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm" /></div>'
+          + '<div class="md:col-span-3"><label class="block text-xs font-medium text-slate-600 mb-1">Jenis Kelamin</label><select id="f-g-jk" class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm"><option value="Laki-laki" ' + (!et || et.jenisKelamin === 'Laki-laki' ? 'selected' : '') + '>Laki-laki</option><option value="Perempuan" ' + (et && et.jenisKelamin === 'Perempuan' ? 'selected' : '') + '>Perempuan</option></select></div>'
+          + '<div class="md:col-span-4"><label class="block text-xs font-medium text-slate-600 mb-1">Guru Mata Pelajaran</label><input id="f-g-mapel" required value="' + esc(et ? et.guruMapel : '') + '" class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm" /></div>'
+          + '<div class="md:col-span-12 flex justify-end gap-2"><button type="button" onclick="state.showTeacherForm=false;state.editTeacher=null;renderContent()" class="px-4 py-2 rounded-lg border border-slate-200 bg-white text-xs">Cancel</button><button type="submit" class="px-4 py-2 rounded-lg bg-teal-700 text-white text-xs font-medium">Simpan</button></div>'
+          + '</form>'
+        : '';
+
+      return '<div class="bg-white rounded-2xl border border-slate-200/80 p-6 space-y-4">'
+        + '<div class="flex flex-wrap justify-between items-center gap-3">'
+        + '<div><h1 class="text-xl font-bold text-slate-900">Data Guru (' + list.length + ')</h1><p class="text-xs text-slate-500">Tersortir otomatis sesuai abjad.</p></div>'
+        + '<div class="flex flex-wrap gap-2">'
+        + '<button type="button" onclick="state.showTeacherForm=true;state.editTeacher=null;renderContent()" class="px-3.5 py-2 rounded-xl bg-teal-700 text-white text-xs font-medium">+ Tambah Guru</button>'
+        + '<button type="button" onclick="exportGuruXlsx()" class="px-3 py-2 rounded-xl border border-teal-200 bg-teal-50 text-teal-800 text-xs font-medium">Export XLSX</button>'
+        + '<label class="px-3 py-2 rounded-xl border border-sky-200 bg-sky-50 text-sky-800 text-xs font-medium cursor-pointer">Import XLSX<input type="file" accept=".xlsx,.xls" onchange="importGuruXlsx(event)" class="hidden" /></label>'
+        + '<button type="button" onclick="deleteAllSheet(\'Guru\', \'Hapus Semua Data Guru\')" class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-medium">Hapus Semua Data</button>'
+        + '</div></div>'
+        + formHtml
+        + '<input type="text" value="' + esc(state.guruFilter) + '" oninput="state.guruFilter=this.value;renderContent()" placeholder="Filter nama guru..." class="w-full max-w-sm h-10 px-3 rounded-xl border border-slate-200 text-sm" />'
+        + '<div class="overflow-x-auto border border-slate-200 rounded-xl"><table class="w-full text-left text-sm">'
+        + '<thead class="bg-slate-50 border-b text-xs text-slate-600"><tr><th class="p-3">No</th><th class="p-3">Nama Guru</th><th class="p-3">Jenis Kelamin</th><th class="p-3">Guru Mata Pelajaran</th><th class="p-3 text-right">Aksi</th></tr></thead>'
+        + '<tbody class="divide-y">'
+        + (list.length === 0 ? '<tr><td colspan="5" class="p-6 text-center text-xs text-slate-500">Belum ada data guru.</td></tr>' : list.map(function (t, i) {
+          return '<tr><td class="p-2.5 text-xs font-mono text-slate-500">' + (i + 1) + '</td><td class="p-2.5 font-medium">' + esc(t.namaGuru) + '</td><td class="p-2.5">' + esc(t.jenisKelamin) + '</td><td class="p-2.5">' + esc(t.guruMapel) + '</td>'
+            + '<td class="p-2.5 text-right space-x-2"><button type="button" onclick="editGuruById(\'' + esc(t.id) + '\')" class="text-xs text-slate-700 underline">Edit</button><button type="button" onclick="deleteById(\'Guru\',\'' + esc(t.id) + '\')" class="text-xs text-rose-600 underline">Hapus</button></td></tr>';
+        }).join(''))
+        + '</tbody></table></div></div>';
+    }
+
+    function submitTeacher(e) {
+      e.preventDefault();
+      var item = {
+        id: state.editTeacher ? state.editTeacher.id : '',
+        namaGuru: document.getElementById('f-g-nama').value.trim(),
+        jenisKelamin: document.getElementById('f-g-jk').value,
+        guruMapel: document.getElementById('f-g-mapel').value.trim()
+      };
+      google.script.run.withSuccessHandler(function (db) {
+        state.showTeacherForm = false;
+        state.editTeacher = null;
+        updateDbAndRender(db, 'Data guru tersimpan.');
+      }).saveTeacher(item);
+    }
+
+    function editGuruById(id) {
+      state.editTeacher = (state.db.teachers || []).find(function (t) { return t.id === id; }) || null;
+      state.showTeacherForm = true;
+      renderContent();
+    }
+
+    function exportGuruXlsx() {
+      var rows = (state.db.teachers || []).map(function (t, i) {
+        return { No: i + 1, 'Nama Guru': t.namaGuru, 'Jenis Kelamin': t.jenisKelamin, 'Guru Mata Pelajaran': t.guruMapel };
+      });
+      var ws = XLSX.utils.json_to_sheet(rows);
+      var wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Data Guru');
+      XLSX.writeFile(wb, 'Data_Guru_SiApgus.xlsx');
+    }
+
+    function importGuruXlsx(e) {
+      var file = e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        var wb = XLSX.read(ev.target.result, { type: 'array' });
+        var json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        var rows = json.map(function (r) {
+          return {
+            namaGuru: r['Nama Guru'] || r['namaGuru'] || r['Nama'] || '',
+            jenisKelamin: r['Jenis Kelamin'] || r['jenisKelamin'] || 'Laki-laki',
+            guruMapel: r['Guru Mata Pelajaran'] || r['guruMapel'] || 'Umum'
+          };
+        }).filter(function (r) { return r.namaGuru; });
+        google.script.run.withSuccessHandler(function (db) {
+          updateDbAndRender(db, rows.length + ' guru berhasil diimpor.');
+        }).importTeachers(rows);
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // --- GURU MATA PELAJARAN (Dengan Hapus Semua Mapel & Kelas) ---
+    function renderGuruMapelHtml() {
+      var subjects = state.db.subjects || [];
+      var classes = state.db.classes || [];
+      var teachers = state.db.teachers || [];
+      var tsList = state.db.teacherSubjects || [];
+      var students = state.db.students || [];
+      var ets = state.editTs;
+
+      return '<div class="space-y-6">'
+        + '<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">'
+        + '<div class="bg-white rounded-2xl border border-slate-200/80 p-6 space-y-4">'
+        + '<div class="flex flex-wrap items-center justify-between gap-2"><h2 class="font-bold text-base text-slate-900">Data Mata Pelajaran</h2>'
+        + '<button type="button" onclick="deleteAllSheet(\'Mapel\', \'Hapus Semua Data Mata Pelajaran\')" class="px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-medium">Hapus Semua Data</button></div>'
+        + '<form onsubmit="submitSubject(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2">'
+        + '<input id="f-m-kode" required placeholder="Kode (MTK)" class="sm:col-span-4 h-10 px-3 rounded-lg border border-slate-200 text-sm" />'
+        + '<input id="f-m-nama" required placeholder="Nama Pelajaran" class="sm:col-span-5 h-10 px-3 rounded-lg border border-slate-200 text-sm" />'
+        + '<button type="submit" class="sm:col-span-3 h-10 rounded-lg bg-teal-700 text-white text-xs font-medium">Tambah</button></form>'
+        + '<div class="max-h-52 overflow-y-auto border border-slate-200 rounded-xl"><table class="w-full text-xs text-left"><thead class="bg-slate-50 border-b"><tr><th class="p-2.5">Kode</th><th class="p-2.5">Pelajaran</th><th class="p-2.5 text-right">Aksi</th></tr></thead><tbody class="divide-y">'
+        + (subjects.length === 0 ? '<tr><td colspan="3" class="p-4 text-center text-slate-500">Belum ada data mata pelajaran.</td></tr>' : subjects.map(function (s) {
+          return '<tr><td class="p-2.5 font-mono font-semibold">' + esc(s.kodeMapel) + '</td><td class="p-2.5">' + esc(s.pelajaran) + '</td><td class="p-2.5 text-right"><button type="button" onclick="deleteById(\'Mapel\',\'' + esc(s.id) + '\')" class="text-rose-600 underline">Hapus</button></td></tr>';
+        }).join(''))
+        + '</tbody></table></div></div>'
+
+        + '<div class="bg-white rounded-2xl border border-slate-200/80 p-6 space-y-4">'
+        + '<div class="flex flex-wrap items-center justify-between gap-2"><h2 class="font-bold text-base text-slate-900">Data Kelas &amp; Rombel (Terhubung Menu Siswa)</h2>'
+        + '<button type="button" onclick="deleteAllSheet(\'Kelas\', \'Hapus Semua Data Kelas &amp; Rombel\')" class="px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-medium">Hapus Semua Data</button></div>'
+        + '<form onsubmit="submitClassRoom(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2">'
+        + '<select id="f-c-t" class="sm:col-span-4 h-10 px-3 rounded-lg border border-slate-200 text-sm"><option value="7">Kelas 7</option><option value="8">Kelas 8</option><option value="9">Kelas 9</option></select>'
+        + '<select id="f-c-r" class="sm:col-span-5 h-10 px-3 rounded-lg border border-slate-200 text-sm"><option value="A">Rombel A</option><option value="B">Rombel B</option><option value="C">Rombel C</option><option value="D">Rombel D</option></select>'
+        + '<button type="submit" class="sm:col-span-3 h-10 rounded-lg bg-teal-700 text-white text-xs font-medium">Tambah</button></form>'
+        + '<div class="max-h-52 overflow-y-auto border border-slate-200 rounded-xl"><table class="w-full text-xs text-left"><thead class="bg-slate-50 border-b"><tr><th class="p-2.5">Kelas</th><th class="p-2.5">Rombel</th><th class="p-2.5">Siswa</th><th class="p-2.5 text-right">Aksi</th></tr></thead><tbody class="divide-y">'
+        + (classes.length === 0 ? '<tr><td colspan="4" class="p-4 text-center text-slate-500">Belum ada data kelas &amp; rombel.</td></tr>' : classes.map(function (c) {
+          var cnt = students.filter(function (st) { return st.kelas === c.kodeKelas; }).length;
+          return '<tr><td class="p-2.5 font-mono font-semibold">Kelas ' + esc(c.tingkat) + '</td><td class="p-2.5 font-mono">' + esc(c.rombel) + '</td><td class="p-2.5 font-mono">' + cnt + '</td><td class="p-2.5 text-right"><button type="button" onclick="deleteById(\'Kelas\',\'' + esc(c.id) + '\')" class="text-rose-600 underline">Hapus</button></td></tr>';
+        }).join(''))
+        + '</tbody></table></div></div></div>'
+
+        + '<div class="bg-white rounded-2xl border border-slate-200/80 p-6 space-y-4">'
+        + '<div class="flex flex-wrap items-center justify-between gap-2"><h2 class="font-bold text-lg text-slate-900">Penugasan Guru Mata Pelajaran</h2>'
+        + '<button type="button" onclick="deleteAllSheet(\'GuruMapel\', \'Hapus Semua Penugasan Guru Mata Pelajaran\')" class="px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-medium">Hapus Semua Data</button></div>'
+        + '<form onsubmit="submitTeacherSubject(event)" class="p-4 rounded-xl bg-[#F7FAF9] border border-teal-200 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">'
+        + '<div class="md:col-span-3"><label class="block text-xs font-medium text-slate-600 mb-1">Guru</label><select id="f-ts-t" required class="w-full h-10 px-2 rounded-lg border border-slate-200 bg-white text-sm"><option value="">-- Pilih Guru --</option>' + teachers.map(function (t) { return '<option value="' + esc(t.id) + '" ' + (ets && ets.teacherId === t.id ? 'selected' : '') + '>' + esc(t.namaGuru) + '</option>'; }).join('') + '</select></div>'
+        + '<div class="md:col-span-3"><label class="block text-xs font-medium text-slate-600 mb-1">Mata Pelajaran</label><select id="f-ts-s" required class="w-full h-10 px-2 rounded-lg border border-slate-200 bg-white text-sm"><option value="">-- Pilih Mapel --</option>' + subjects.map(function (s) { return '<option value="' + esc(s.id) + '" ' + (ets && ets.subjectId === s.id ? 'selected' : '') + '>' + esc(s.kodeMapel + ' - ' + s.pelajaran) + '</option>'; }).join('') + '</select></div>'
+        + '<div class="md:col-span-2"><label class="block text-xs font-medium text-slate-600 mb-1">Kelas</label><select id="f-ts-k" required class="w-full h-10 px-2 rounded-lg border border-slate-200 bg-white text-sm"><option value="">-- Pilih --</option>' + classes.map(function (c) { return '<option value="' + esc(c.kodeKelas) + '" ' + (ets && ets.kelas === c.kodeKelas ? 'selected' : '') + '>' + esc(c.kodeKelas) + '</option>'; }).join('') + '</select></div>'
+        + '<div class="md:col-span-2"><label class="block text-xs font-medium text-slate-600 mb-1">Tugas Tambahan</label><input id="f-ts-tt" value="' + esc(ets ? ets.tugasTambahan : '') + '" placeholder="-" class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm" /></div>'
+        + '<div class="md:col-span-2 flex gap-2"><button type="submit" class="flex-1 h-10 rounded-lg bg-teal-700 text-white text-xs font-medium">' + (ets ? 'Update' : 'Simpan') + '</button>' + (ets ? '<button type="button" onclick="state.editTs=null;renderContent()" class="px-2 h-10 rounded-lg border text-xs">Batal</button>' : '') + '</div></form>'
+        + '<div class="overflow-x-auto border border-slate-200 rounded-xl"><table class="w-full text-left text-sm"><thead class="bg-slate-50 border-b text-xs text-slate-600"><tr><th class="p-3">No</th><th class="p-3">Nama Guru</th><th class="p-3">JK</th><th class="p-3">Mapel</th><th class="p-3">Kelas</th><th class="p-3">Tugas Tambahan</th><th class="p-3 text-right">Aksi</th></tr></thead><tbody class="divide-y">'
+        + (tsList.length === 0 ? '<tr><td colspan="7" class="p-6 text-center text-xs text-slate-500">Belum ada data penugasan guru mata pelajaran.</td></tr>' : tsList.map(function (item, i) {
+          return '<tr><td class="p-2.5 text-xs font-mono">' + (i + 1) + '</td><td class="p-2.5 font-medium">' + esc(item.namaGuru) + '</td><td class="p-2.5">' + esc(item.jenisKelamin) + '</td><td class="p-2.5">' + esc(item.pelajaran) + ' (' + esc(item.kodeMapel) + ')</td><td class="p-2.5 font-mono">' + esc(item.kelas) + '</td><td class="p-2.5">' + esc(item.tugasTambahan) + '</td>'
+            + '<td class="p-2.5 text-right space-x-2"><button type="button" onclick="editTsById(\'' + esc(item.id) + '\')" class="text-xs underline">Edit</button><button type="button" onclick="deleteById(\'GuruMapel\',\'' + esc(item.id) + '\')" class="text-xs text-rose-600 underline">Hapus</button></td></tr>';
+        }).join(''))
+        + '</tbody></table></div></div></div>';
+    }
+
+    function submitSubject(e) {
+      e.preventDefault();
+      google.script.run.withSuccessHandler(function (db) {
+        updateDbAndRender(db, 'Mata pelajaran ditambahkan.');
+      }).saveSubject({
+        kodeMapel: document.getElementById('f-m-kode').value.trim(),
+        pelajaran: document.getElementById('f-m-nama').value.trim()
+      });
+    }
+
+    function submitClassRoom(e) {
+      e.preventDefault();
+      google.script.run
+        .withSuccessHandler(function (db) { updateDbAndRender(db, 'Kelas berhasil ditambahkan.'); })
+        .withFailureHandler(function (err) { showNotice('error', err.message || 'Kelas sudah ada.'); })
+        .saveClassRoom({ tingkat: document.getElementById('f-c-t').value, rombel: document.getElementById('f-c-r').value });
+    }
+
+    function submitTeacherSubject(e) {
+      e.preventDefault();
+      var tid = document.getElementById('f-ts-t').value;
+      var sid = document.getElementById('f-ts-s').value;
+      var kelas = document.getElementById('f-ts-k').value;
+      var t = (state.db.teachers || []).find(function (x) { return x.id === tid; });
+      var s = (state.db.subjects || []).find(function (x) { return x.id === sid; });
+      if (!t || !s || !kelas) return;
+      google.script.run.withSuccessHandler(function (db) {
+        state.editTs = null;
+        updateDbAndRender(db, 'Penugasan guru mapel tersimpan.');
+      }).saveTeacherSubject({
+        id: state.editTs ? state.editTs.id : '',
+        teacherId: t.id, namaGuru: t.namaGuru, jenisKelamin: t.jenisKelamin, guruMapel: t.guruMapel,
+        subjectId: s.id, kodeMapel: s.kodeMapel, pelajaran: s.pelajaran,
+        kelas: kelas, kurikulum: (state.db.schoolProfile && state.db.schoolProfile.kurikulum) || 'Kurikulum Merdeka',
+        tugasTambahan: document.getElementById('f-ts-tt').value.trim() || '-'
+      });
+    }
+
+    function editTsById(id) {
+      state.editTs = (state.db.teacherSubjects || []).find(function (x) { return x.id === id; }) || null;
+      renderContent();
+    }
+
+    // --- WALI KELAS ---
+    function renderWaliKelasHtml() {
+      var classes = state.db.classes || [];
+      var teachers = state.db.teachers || [];
+      var list = state.db.homeroomTeachers || [];
+      var ewk = state.editWk;
+
+      return '<div class="bg-white rounded-2xl border border-slate-200/80 p-6 space-y-5">'
+        + '<div><h1 class="text-xl font-bold text-slate-900">Penetapan Wali Kelas</h1><p class="text-xs text-slate-500">Guru yang ditetapkan sebagai Wali Kelas memperoleh menu Absensi &amp; Cetak Rapor otomatis.</p></div>'
+        + '<form onsubmit="submitHomeroom(event)" class="p-4 rounded-xl bg-[#F7FAF9] border border-teal-200 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">'
+        + '<div class="md:col-span-4"><label class="block text-xs font-medium text-slate-600 mb-1">Kelas &amp; Rombel</label><select id="f-wk-k" required class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm"><option value="">-- Pilih Kelas --</option>' + classes.map(function (c) { return '<option value="' + esc(c.kodeKelas) + '" ' + (ewk && ewk.kelas === c.kodeKelas ? 'selected' : '') + '>Kelas ' + esc(c.tingkat) + ' Rombel ' + esc(c.rombel) + '</option>'; }).join('') + '</select></div>'
+        + '<div class="md:col-span-6"><label class="block text-xs font-medium text-slate-600 mb-1">Nama Guru Wali Kelas</label><select id="f-wk-t" required class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm"><option value="">-- Pilih Guru --</option>' + teachers.map(function (t) { return '<option value="' + esc(t.id) + '" ' + (ewk && ewk.teacherId === t.id ? 'selected' : '') + '>' + esc(t.namaGuru) + '</option>'; }).join('') + '</select></div>'
+        + '<div class="md:col-span-2 flex gap-2"><button type="submit" class="flex-1 h-10 rounded-lg bg-teal-700 text-white text-xs font-medium">' + (ewk ? 'Update' : 'Simpan') + '</button>' + (ewk ? '<button type="button" onclick="state.editWk=null;renderContent()" class="px-2 h-10 rounded-lg border text-xs">Batal</button>' : '') + '</div></form>'
+        + '<div class="overflow-x-auto border border-slate-200 rounded-xl"><table class="w-full text-left text-sm"><thead class="bg-slate-50 border-b text-xs text-slate-600"><tr><th class="p-3">No</th><th class="p-3">Nama Guru</th><th class="p-3">JK</th><th class="p-3">Mapel</th><th class="p-3">Tugas Tambahan</th><th class="p-3 text-right">Aksi</th></tr></thead><tbody class="divide-y">'
+        + list.map(function (h, i) {
+          return '<tr><td class="p-2.5 text-xs font-mono">' + (i + 1) + '</td><td class="p-2.5 font-medium">' + esc(h.namaGuru) + '</td><td class="p-2.5">' + esc(h.jenisKelamin) + '</td><td class="p-2.5">' + esc(h.guruMapel) + '</td><td class="p-2.5 font-medium text-teal-800">' + esc(h.tugasTambahan) + '</td>'
+            + '<td class="p-2.5 text-right space-x-2"><button type="button" onclick="editWkById(\'' + esc(h.id) + '\')" class="text-xs underline">Edit</button><button type="button" onclick="deleteById(\'WaliKelas\',\'' + esc(h.id) + '\')" class="text-xs text-rose-600 underline">Hapus</button></td></tr>';
+        }).join('')
+        + '</tbody></table></div></div>';
+    }
+
+    function submitHomeroom(e) {
+      e.preventDefault();
+      var kelas = document.getElementById('f-wk-k').value;
+      var tid = document.getElementById('f-wk-t').value;
+      var t = (state.db.teachers || []).find(function (x) { return x.id === tid; });
+      if (!t || !kelas) return;
+      google.script.run.withSuccessHandler(function (db) {
+        state.editWk = null;
+        updateDbAndRender(db, 'Data Wali Kelas tersimpan.');
+      }).saveHomeroom({
+        id: state.editWk ? state.editWk.id : '',
+        teacherId: t.id, namaGuru: t.namaGuru, jenisKelamin: t.jenisKelamin, guruMapel: t.guruMapel,
+        kelas: kelas, rombel: kelas.slice(-1), tugasTambahan: 'Wali Kelas ' + kelas
+      });
+    }
+
+    function editWkById(id) {
+      state.editWk = (state.db.homeroomTeachers || []).find(function (x) { return x.id === id; }) || null;
+      renderContent();
+    }
+
+    // --- SETTING PROFIL (Termasuk Update Logo Login & Favicon) ---
+    function renderProfilHtml() {
+      var sp = state.db.schoolProfile || {};
+      var previewLogo = state.pendingLogoUrl !== '' ? state.pendingLogoUrl : (sp.logoUrl || '');
+      return '<div class="bg-white rounded-2xl border border-slate-200/80 p-6 space-y-6">'
+        + '<div><h1 class="text-xl font-bold text-slate-900">Setting Profil Sekolah</h1><p class="text-xs text-slate-500">Logo &amp; identitas sekolah yang disimpan otomatis diperbarui di halaman Login, Sidebar, Cetak Rapor, dan favicon.ico.</p></div>'
+        + '<form onsubmit="submitProfil(event)" class="grid grid-cols-1 md:grid-cols-12 gap-5">'
+        + '<div class="md:col-span-4 flex flex-col items-center justify-center p-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50 space-y-3">'
+        + (previewLogo ? '<img id="preview-logo-img" src="' + esc(previewLogo) + '" class="w-28 h-28 rounded-2xl object-contain bg-white border p-2" />' : '<div class="w-28 h-28 rounded-2xl bg-white border flex items-center justify-center text-xs text-slate-400">Belum ada logo</div>')
+        + '<label class="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-teal-400 text-xs font-medium cursor-pointer">Upload Logo (JPEG/JPG/PNG)<input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onchange="handleGasLogoUpload(event)" class="hidden" /></label>'
+        + '<p class="text-[11px] text-slate-500 text-center">Otomatis berubah di Login, Sidebar &amp; favicon</p></div>'
+        + '<div class="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">'
+        + '<div><label class="block text-xs font-medium text-slate-600 mb-1">Nama Sekolah</label><input id="p-nama" value="' + esc(sp.namaSekolah || '') + '" class="w-full h-10 px-3 rounded-xl border text-sm" /></div>'
+        + '<div><label class="block text-xs font-medium text-slate-600 mb-1">Nama Kepala Sekolah</label><input id="p-kepsek" value="' + esc(sp.namaKepalaSekolah || '') + '" class="w-full h-10 px-3 rounded-xl border text-sm" /></div>'
+        + '<div><label class="block text-xs font-medium text-slate-600 mb-1">NUPTK</label><input id="p-nuptk" value="' + esc(sp.nuptk || '') + '" class="w-full h-10 px-3 rounded-xl border text-sm font-mono" /></div>'
+        + '<div><label class="block text-xs font-medium text-slate-600 mb-1">NPSN</label><input id="p-npsn" value="' + esc(sp.npsn || '') + '" class="w-full h-10 px-3 rounded-xl border text-sm font-mono" /></div>'
+        + '<div><label class="block text-xs font-medium text-slate-600 mb-1">Akreditasi</label><select id="p-akred" class="w-full h-10 px-3 rounded-xl border text-sm">' + ['A', 'B', 'C'].map(function (a) { return '<option value="' + a + '" ' + (sp.akreditasi === a ? 'selected' : '') + '>' + a + '</option>'; }).join('') + '</select></div>'
+        + '<div><label class="block text-xs font-medium text-slate-600 mb-1">Kurikulum</label><select id="p-kur" class="w-full h-10 px-3 rounded-xl border text-sm">' + ['Kurikulum Merdeka', 'Kurikulum 2013', 'KTSP'].map(function (k) { return '<option value="' + k + '" ' + (sp.kurikulum === k ? 'selected' : '') + '>' + k + '</option>'; }).join('') + '</select></div>'
+        + '<div><label class="block text-xs font-medium text-slate-600 mb-1">Kode Pos</label><input id="p-pos" value="' + esc(sp.kodePos || '') + '" class="w-full h-10 px-3 rounded-xl border text-sm font-mono" /></div>'
+        + '<div><label class="block text-xs font-medium text-slate-600 mb-1">Telp</label><input id="p-telp" value="' + esc(sp.telp || '') + '" class="w-full h-10 px-3 rounded-xl border text-sm font-mono" /></div>'
+        + '<div class="sm:col-span-2"><label class="block text-xs font-medium text-slate-600 mb-1">Alamat Sekolah</label><input id="p-alamat" value="' + esc(sp.alamatSekolah || '') + '" class="w-full h-10 px-3 rounded-xl border text-sm" /></div>'
+        + '</div>'
+        + '<div class="md:col-span-12 flex justify-end"><button type="submit" class="px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium">Simpan Profil Sekolah</button></div>'
+        + '</form></div>';
+    }
+
+    function handleGasLogoUpload(e) {
+      var file = e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        var img = new Image();
+        img.onload = function () {
+          // Kompres otomatis agar selalu muat dalam batas sel Google Sheets (< 45.000 karakter)
+          var maxDim = 160;
+          var scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+          var w = Math.max(1, Math.round(img.naturalWidth * scale));
+          var h = Math.max(1, Math.round(img.naturalHeight * scale));
+          var canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          var ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          var out = file.type === 'image/png' ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.85);
+          if (out.length > 45000) {
+            out = canvas.toDataURL('image/jpeg', 0.7);
+          }
+          state.pendingLogoUrl = out;
+          renderContent();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function submitProfil(e) {
+      e.preventDefault();
+      var profile = {
+        namaSekolah: document.getElementById('p-nama').value.trim(),
+        namaKepalaSekolah: document.getElementById('p-kepsek').value.trim(),
+        nuptk: document.getElementById('p-nuptk').value.trim(),
+        npsn: document.getElementById('p-npsn').value.trim(),
+        akreditasi: document.getElementById('p-akred').value,
+        kurikulum: document.getElementById('p-kur').value,
+        kodePos: document.getElementById('p-pos').value.trim(),
+        alamatSekolah: document.getElementById('p-alamat').value.trim(),
+        telp: document.getElementById('p-telp').value.trim(),
+        logoUrl: state.pendingLogoUrl || (state.db.schoolProfile && state.db.schoolProfile.logoUrl) || ''
+      };
+      google.script.run.withSuccessHandler(function (db) {
+        updateDbAndRender(db, 'Profil sekolah & logo tersimpan. Tampilan Login & favicon diperbarui.');
+      }).saveSchoolProfile(profile);
+    }
+
+    // --- GURU: JURNAL ---
+    function renderJurnalHtml() {
+      var list = (state.db.journals || []).filter(function (j) {
+        return String(j.teacherUsername) === String(state.session.username);
+      });
+      var classes = state.db.classes || [];
+      var ej = state.editJournal;
+      return '<div class="space-y-6">'
+        + '<form onsubmit="submitJournal(event)" class="bg-white rounded-2xl border p-6 space-y-4">'
+        + '<h1 class="text-xl font-bold text-slate-900">Jurnal Pembelajaran</h1>'
+        + '<div class="grid grid-cols-1 md:grid-cols-3 gap-3">'
+        + '<input id="j-tgl" type="date" required value="' + esc(ej ? ej.hariTanggal : new Date().toISOString().slice(0, 10)) + '" class="h-10 px-3 rounded-xl border text-sm" />'
+        + '<select id="j-kls" required class="h-10 px-3 rounded-xl border text-sm">' + classes.map(function (c) { return '<option value="' + esc(c.kodeKelas) + '" ' + (ej && ej.kelas === c.kodeKelas ? 'selected' : '') + '>Kelas ' + esc(c.kodeKelas) + '</option>'; }).join('') + '</select>'
+        + '<input id="j-jam" placeholder="Jam ke- (cth: 1-2)" value="' + esc(ej ? ej.jamKe : '') + '" class="h-10 px-3 rounded-xl border text-sm" />'
+        + '</div>'
+        + '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">'
+        + '<textarea id="j-cp" placeholder="Capaian Pembelajaran" class="p-3 rounded-xl border text-sm" rows="2">' + esc(ej ? ej.capaianPembelajaran : '') + '</textarea>'
+        + '<textarea id="j-tp" placeholder="Tujuan Pembelajaran" class="p-3 rounded-xl border text-sm" rows="2">' + esc(ej ? ej.tujuanPembelajaran : '') + '</textarea>'
+        + '<textarea id="j-kbm" placeholder="Kegiatan Belajar Mengajar (KBM)" class="p-3 rounded-xl border text-sm" rows="2">' + esc(ej ? ej.kbm : '') + '</textarea>'
+        + '<textarea id="j-ref" placeholder="Refleksi &amp; Asesmen" class="p-3 rounded-xl border text-sm" rows="2">' + esc(ej ? ej.refleksiDanAsesmen : '') + '</textarea>'
+        + '</div>'
+        + '<div class="flex gap-3 items-center"><input id="j-abs" placeholder="Siswa Tidak Hadir (atau Nihil)" value="' + esc(ej ? ej.siswaTidakHadir : 'Nihil') + '" class="flex-1 h-10 px-3 rounded-xl border text-sm" />'
+        + '<button type="submit" class="px-5 h-10 rounded-xl bg-teal-700 text-white text-xs font-medium">' + (ej ? 'Simpan Perubahan' : 'Simpan Jurnal') + '</button></div></form>'
+        + '<div class="bg-white rounded-2xl border p-6 overflow-x-auto"><table class="w-full text-left text-xs"><thead class="bg-slate-50 border-b"><tr><th class="p-3">Tanggal</th><th class="p-3">Kelas</th><th class="p-3">Jam</th><th class="p-3">Tujuan Pembelajaran</th><th class="p-3">KBM</th><th class="p-3">Tidak Hadir</th><th class="p-3 text-right">Aksi</th></tr></thead><tbody class="divide-y">'
+        + list.map(function (j) {
+          return '<tr><td class="p-3 font-mono">' + esc(j.hariTanggal) + '</td><td class="p-3 font-mono">' + esc(j.kelas) + '</td><td class="p-3">' + esc(j.jamKe) + '</td><td class="p-3">' + esc(j.tujuanPembelajaran) + '</td><td class="p-3">' + esc(j.kbm) + '</td><td class="p-3">' + esc(j.siswaTidakHadir) + '</td><td class="p-3 text-right"><button type="button" onclick="deleteById(\'Jurnal\',\'' + esc(j.id) + '\')" class="text-rose-600 underline">Hapus</button></td></tr>';
+        }).join('')
+        + '</tbody></table></div></div>';
+    }
+
+    function submitJournal(e) {
+      e.preventDefault();
+      google.script.run.withSuccessHandler(function (db) {
+        state.editJournal = null;
+        updateDbAndRender(db, 'Jurnal pembelajaran tersimpan.');
+      }).saveJournal({
+        id: state.editJournal ? state.editJournal.id : '',
+        teacherUsername: state.session.username,
+        namaGuru: state.session.fullName,
+        hariTanggal: document.getElementById('j-tgl').value,
+        kelas: document.getElementById('j-kls').value,
+        jamKe: document.getElementById('j-jam').value.trim(),
+        capaianPembelajaran: document.getElementById('j-cp').value.trim(),
+        tujuanPembelajaran: document.getElementById('j-tp').value.trim(),
+        kbm: document.getElementById('j-kbm').value.trim(),
+        refleksiDanAsesmen: document.getElementById('j-ref').value.trim(),
+        siswaTidakHadir: document.getElementById('j-abs').value.trim() || 'Nihil'
+      });
+    }
+
+    // --- GURU: PENILAIAN ---
+    function renderPenilaianHtml() {
+      var myAssignments = (state.db.teacherSubjects || []).filter(function (ts) {
+        return String(ts.namaGuru).toLowerCase() === String(state.session.fullName).toLowerCase();
+      });
+      if (!state.selectedTsId && myAssignments.length > 0) {
+        state.selectedTsId = myAssignments[0].id;
+      }
+      var activeTs = myAssignments.find(function (a) { return a.id === state.selectedTsId; }) || null;
+      var btns = myAssignments.map(function (a) {
+        var cls = activeTs && activeTs.id === a.id ? 'bg-teal-700 text-white border-teal-700' : 'bg-white text-slate-700 border-slate-200';
+        return '<button type="button" onclick="state.selectedTsId=\'' + esc(a.id) + '\';renderContent()" class="px-4 py-2.5 rounded-xl border text-xs font-semibold ' + cls + '">' + esc(a.kodeMapel + ' · Kelas ' + a.kelas) + '</button>';
+      }).join('');
+
+      var tableHtml = '';
+      if (activeTs) {
+        var aKey = state.tahunPelajaran + '__' + state.semester + '__' + activeTs.kelas + '__' + activeTs.kodeMapel;
+        var kktpObj = (state.db.kktpSettings || []).find(function (k) { return k.assignmentKey === aKey; }) || { kktp: 75 };
+        var students = (state.db.students || []).filter(function (s) { return s.kelas === activeTs.kelas; });
+        tableHtml = '<div class="p-4 rounded-xl bg-slate-50 border flex flex-wrap gap-3 items-end">'
+          + '<div><label class="block text-xs text-slate-600 mb-1">KKTP</label><input id="g-kktp" type="number" min="0" max="100" value="' + esc(kktpObj.kktp) + '" class="w-24 h-9 px-2 rounded-lg border bg-white text-sm font-mono" /></div>'
+          + '<button type="button" onclick="saveKktpSetting(\'' + esc(aKey) + '\',\'' + esc(activeTs.kelas) + '\',\'' + esc(activeTs.kodeMapel) + '\')" class="px-4 h-9 rounded-lg bg-teal-700 text-white text-xs font-medium">Simpan KKTP</button>'
+          + '</div>'
+          + '<div class="overflow-x-auto border rounded-xl"><table class="w-full text-xs text-left"><thead class="bg-slate-50 border-b"><tr><th class="p-2.5">Siswa</th><th class="p-2.5">Sum 1</th><th class="p-2.5">Sum 2</th><th class="p-2.5">Sum 3</th><th class="p-2.5">STS</th><th class="p-2.5">SAS</th><th class="p-2.5">Nilai Akhir</th><th class="p-2.5 text-right">Aksi</th></tr></thead><tbody class="divide-y">'
+          + students.map(function (st) {
+            var g = (state.db.grades || []).find(function (x) { return x.assignmentKey === aKey && x.studentId === st.id; }) || {};
+            return '<tr><td class="p-2 font-medium">' + esc(st.namaSiswa) + '</td>'
+              + '<td class="p-2"><input id="s1-' + esc(st.id) + '" type="number" value="' + esc(g.sumatif1 ?? '') + '" class="w-16 h-8 px-1.5 border rounded ' + (g.sumatif1Saved ? 'bg-emerald-50 border-emerald-400' : '') + '" /></td>'
+              + '<td class="p-2"><input id="s2-' + esc(st.id) + '" type="number" value="' + esc(g.sumatif2 ?? '') + '" class="w-16 h-8 px-1.5 border rounded ' + (g.sumatif2Saved ? 'bg-emerald-50 border-emerald-400' : '') + '" /></td>'
+              + '<td class="p-2"><input id="s3-' + esc(st.id) + '" type="number" value="' + esc(g.sumatif3 ?? '') + '" class="w-16 h-8 px-1.5 border rounded ' + (g.sumatif3Saved ? 'bg-emerald-50 border-emerald-400' : '') + '" /></td>'
+              + '<td class="p-2"><input id="sts-' + esc(st.id) + '" type="number" value="' + esc(g.sts ?? '') + '" class="w-16 h-8 px-1.5 border rounded ' + (g.stsSaved ? 'bg-emerald-50 border-emerald-400' : '') + '" /></td>'
+              + '<td class="p-2"><input id="sas-' + esc(st.id) + '" type="number" value="' + esc(g.sas ?? '') + '" class="w-16 h-8 px-1.5 border rounded ' + (g.sasSaved ? 'bg-emerald-50 border-emerald-400' : '') + '" /></td>'
+              + '<td class="p-2 font-mono font-bold">' + esc(g.nilaiAkhir ?? '-') + '</td>'
+              + '<td class="p-2 text-right"><button type="button" onclick="saveStudentRowGrade(\'' + esc(aKey) + '\',\'' + esc(st.id) + '\',\'' + esc(st.namaSiswa) + '\',\'' + esc(activeTs.kelas) + '\',\'' + esc(activeTs.kodeMapel) + '\',\'' + esc(activeTs.pelajaran) + '\',' + Number(kktpObj.kktp || 75) + ')" class="px-3 py-1 rounded bg-teal-700 text-white">Simpan</button></td></tr>';
+          }).join('')
+          + '</tbody></table></div>';
+      }
+
+      return '<div class="bg-white rounded-2xl border p-6 space-y-5">'
+        + '<div class="flex flex-wrap justify-between items-center gap-3"><h1 class="text-xl font-bold text-slate-900">Rapor Online · Data Penilaian</h1>'
+        + '<div class="flex gap-2"><select onchange="state.tahunPelajaran=this.value;renderContent()" class="h-9 px-3 rounded-lg border text-xs">' + ['2024/2025', '2025/2026', '2026/2027'].map(function (y) { return '<option ' + (state.tahunPelajaran === y ? 'selected' : '') + '>' + y + '</option>'; }).join('') + '</select>'
+        + '<select onchange="state.semester=this.value;renderContent()" class="h-9 px-3 rounded-lg border text-xs"><option ' + (state.semester === 'Ganjil' ? 'selected' : '') + '>Ganjil</option><option ' + (state.semester === 'Genap' ? 'selected' : '') + '>Genap</option></select></div></div>'
+        + '<div class="flex flex-wrap gap-2">' + (btns || '<p class="text-xs text-slate-500">Belum ada penugasan Guru Mata Pelajaran.</p>') + '</div>'
+        + tableHtml + '</div>';
+    }
+
+    function saveKktpSetting(aKey, kelas, kodeMapel) {
+      google.script.run.withSuccessHandler(function (db) {
+        updateDbAndRender(db, 'KKTP tersimpan.');
+      }).saveKktp({
+        assignmentKey: aKey, tahunPelajaran: state.tahunPelajaran, semester: state.semester,
+        kelas: kelas, kodeMapel: kodeMapel, kktp: Number(document.getElementById('g-kktp').value) || 75
+      });
+    }
+
+    function saveStudentRowGrade(aKey, sid, sname, kelas, kodeMapel, pelajaran, kktp) {
+      var numOrNull = function (id) {
+        var v = document.getElementById(id).value;
+        return v === '' ? null : Math.min(100, Math.max(0, Number(v)));
+      };
+      var s1 = numOrNull('s1-' + sid), s2 = numOrNull('s2-' + sid), s3 = numOrNull('s3-' + sid);
+      var sts = numOrNull('sts-' + sid), sas = numOrNull('sas-' + sid);
+      var sums = [s1, s2, s3].filter(function (v) { return v !== null; });
+      var avgSum = sums.length ? sums.reduce(function (a, b) { return a + b; }, 0) / sums.length : null;
+      var sisipan = avgSum !== null && sts !== null ? Math.round(((avgSum + sts) / 2) * 100) / 100 : (avgSum ?? sts);
+      var akhirParts = [avgSum, sts, sas].filter(function (v) { return v !== null; });
+      var akhir = akhirParts.length ? Math.round((akhirParts.reduce(function (a, b) { return a + b; }, 0) / akhirParts.length) * 100) / 100 : null;
+      var cap = akhir === null ? '' : (akhir >= kktp ? 'Mencapai ketuntasan kompetensi pada ' + pelajaran : 'Perlu bimbingan pada ' + pelajaran);
+      google.script.run.withSuccessHandler(function (db) {
+        updateDbAndRender(db, 'Nilai ' + sname + ' tersimpan.');
+      }).saveGrades([{
+        assignmentKey: aKey, tahunPelajaran: state.tahunPelajaran, semester: state.semester,
+        kelas: kelas, kodeMapel: kodeMapel, pelajaran: pelajaran, namaGuru: state.session.fullName,
+        studentId: sid, namaSiswa: sname,
+        sumatif1: s1, sumatif2: s2, sumatif3: s3, sts: sts, sas: sas,
+        sumatif1Saved: s1 !== null, sumatif2Saved: s2 !== null, sumatif3Saved: s3 !== null,
+        stsSaved: sts !== null, sasSaved: sas !== null,
+        nilaiSisipan: sisipan, capaianSisipan: cap, nilaiAkhir: akhir, capaianAkhir: cap
+      }]);
+    }
+
+    // --- WALI KELAS: ABSENSI & CETAK RAPOR ---
+    function renderAbsensiHtml() {
+      var wali = getWaliClasses();
+      var kelas = wali[0] ? wali[0].kelas : '';
+      var students = (state.db.students || []).filter(function (s) { return s.kelas === kelas; });
+      return '<div class="bg-white rounded-2xl border p-6 space-y-4">'
+        + '<div class="flex flex-wrap justify-between items-center gap-3"><h1 class="text-xl font-bold">Absensi Siswa · Kelas ' + esc(kelas) + '</h1>'
+        + '<input type="date" value="' + esc(state.absensiTanggal) + '" onchange="state.absensiTanggal=this.value;renderContent()" class="h-10 px-3 rounded-xl border text-sm" /></div>'
+        + '<div class="overflow-x-auto border rounded-xl"><table class="w-full text-xs text-left"><thead class="bg-slate-50 border-b"><tr><th class="p-3">No</th><th class="p-3">Nama Siswa</th><th class="p-3">Status</th></tr></thead><tbody class="divide-y">'
+        + students.map(function (st, i) {
+          var rec = (state.db.attendance || []).find(function (a) { return a.tanggal === state.absensiTanggal && a.kelas === kelas && a.studentId === st.id; });
+          var cur = rec ? rec.status : '';
+          return '<tr><td class="p-3 font-mono">' + (i + 1) + '</td><td class="p-3 font-medium">' + esc(st.namaSiswa) + '</td><td class="p-3 flex gap-1.5">'
+            + ['Hadir', 'Sakit', 'Ijin', 'Alpha'].map(function (s) {
+              var cls = cur === s ? 'bg-teal-700 text-white border-teal-700' : 'bg-white text-slate-700 border-slate-200';
+              return '<button type="button" onclick="saveAbs(\'' + esc(kelas) + '\',\'' + esc(st.id) + '\',\'' + esc(st.namaSiswa) + '\',\'' + s + '\')" class="px-2.5 py-1 rounded border ' + cls + '">' + s + '</button>';
+            }).join('') + '</td></tr>';
+        }).join('')
+        + '</tbody></table></div></div>';
+    }
+
+    function saveAbs(kelas, sid, sname, status) {
+      google.script.run.withSuccessHandler(function (db) {
+        updateDbAndRender(db, 'Absensi ' + sname + ' (' + status + ') tersimpan.');
+      }).saveAttendance({
+        tanggal: state.absensiTanggal, kelas: kelas, studentId: sid, namaSiswa: sname,
+        status: status, waliKelas: state.session.fullName
+      });
+    }
+
+    function renderCetakRaporHtml() {
+      var wali = getWaliClasses();
+      var kelas = wali[0] ? wali[0].kelas : '';
+      var sp = state.db.schoolProfile || {};
+      var students = (state.db.students || []).filter(function (s) { return s.kelas === kelas; });
+      return '<div class="space-y-4">'
+        + '<div class="flex justify-between items-center no-print"><h1 class="text-xl font-bold">Cetak Rapor Kelas ' + esc(kelas) + '</h1>'
+        + '<button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-medium">Cetak / Print PDF</button></div>'
+        + students.map(function (st) {
+          var myGrades = (state.db.grades || []).filter(function (g) { return g.studentId === st.id && g.semester === state.semester && g.tahunPelajaran === state.tahunPelajaran; });
+          return '<div class="bg-white rounded-2xl border p-6 space-y-4">'
+            + '<div class="flex items-center gap-3 border-b pb-3">' + (sp.logoUrl ? '<img src="' + esc(sp.logoUrl) + '" class="w-12 h-12 object-contain" />' : '') + '<div><div class="font-bold text-base">' + esc(sp.namaSekolah) + '</div><div class="text-xs text-slate-500">Laporan Hasil Belajar · ' + esc(st.namaSiswa) + ' (Kelas ' + esc(kelas) + ')</div></div></div>'
+            + '<table class="w-full text-xs border-collapse border"><thead class="bg-slate-50"><tr><th class="border p-2">Mata Pelajaran</th><th class="border p-2">Nilai Akhir</th><th class="border p-2">Capaian Kompetensi</th></tr></thead><tbody>'
+            + (myGrades.length === 0 ? '<tr><td colspan="3" class="border p-3 text-center text-slate-500">Belum ada nilai tersimpan untuk semester ini.</td></tr>' : myGrades.map(function (g) {
+              return '<tr><td class="border p-2 font-medium">' + esc(g.pelajaran) + '</td><td class="border p-2 text-center font-mono font-bold">' + esc(g.nilaiAkhir ?? '-') + '</td><td class="border p-2">' + esc(g.capaianAkhir || '-') + '</td></tr>';
+            }).join(''))
+            + '</tbody></table></div>';
+        }).join('') + '</div>';
+    }
+
+    function deleteById(sheetName, id) {
+      openConfirm('Hapus Data', 'Yakin ingin menghapus data ini?', function () {
+        google.script.run.withSuccessHandler(function (db) {
+          updateDbAndRender(db, 'Data berhasil dihapus.');
+        }).deleteRowById(sheetName, id);
+      });
+    }
+
+    function deleteAllSheet(sheetName, title) {
+      openConfirm(title, 'Seluruh data pada tabel ini akan dihapus permanen. Lanjutkan?', function () {
+        google.script.run.withSuccessHandler(function (db) {
+          updateDbAndRender(db, 'Seluruh data berhasil dihapus.');
+        }).deleteAllRows(sheetName);
+      });
+    }
+
+    window.onload = function () {
+      refreshCaptcha();
+      loadPublicSchool();
+    };
+  </script>
+</body>
+</html>

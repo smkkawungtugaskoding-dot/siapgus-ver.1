@@ -1,0 +1,291 @@
+{
+  "users": [],
+  "schoolProfile": {
+    "namaSekolah": "SMP Negeri 1 Nusantara",
+    "namaKepalaSekolah": "Drs. H. Ahmad Fauzi, M.Pd.",
+    "nuptk": "196805121994031004",
+    "npsn": 20219876,
+    "akreditasi": "A",
+    "kurikulum": "Kurikulum Merdeka",
+    "kodePos": 60111,
+    "alamatSekolah": "Jl. Pendidikan No. 45, Surabaya",
+    "telp": "(031) 555-0142",
+    "logoUrl": "/src/assets/images/default_school_logo_1796054810002.jpg"
+  },
+  "sheetIntegration": {
+    "gasWebAppUrl": "https://script.google.com/macros/s/AKfycbyCPUOvqjkzrmsWIj5B1mL3jN16t0Ecb_UPYAiNlVMnLwb15AL9Wpzs1hu5C0CTvl9_zg/exec",
+    "vercelAppUrl": "https://siapgusver10.vercel.app",
+    "securityToken": "",
+    "isConnected": true,
+    "lastSyncAt": "2026-12-01T15:53:38.312Z",
+    "lastStatusMessage": "Terhubung ke Spreadsheet (SiApgus)"
+  },
+  "students": [
+    {
+      "id": "st_1",
+      "namaSiswa": "Aditya Pratama",
+      "jenisKelamin": "Laki-laki",
+      "tingkat": "7",
+      "rombel": "A",
+      "kelas": "7A"
+    },
+    {
+      "id": "st_2",
+      "namaSiswa": "Aisyah Putri Rahma",
+      "jenisKelamin": "Perempuan",
+      "tingkat": "7",
+      "rombel": "A",
+      "kelas": "7A"
+    },
+    {
+      "id": "st_3",
+      "namaSiswa": "Bagas Kurniawan",
+      "jenisKelamin": "Laki-laki",
+      "tingkat": "7",
+      "rombel": "A",
+      "kelas": "7A"
+    },
+    {
+      "id": "st_4",
+      "namaSiswa": "Citra Maharani",
+      "jenisKelamin": "Perempuan",
+      "tingkat": "7",
+      "rombel": "A",
+      "kelas": "7A"
+    },
+    {
+      "id": "st_5",
+      "namaSiswa": "Dimas Saputra",
+      "jenisKelamin": "Laki-laki",
+      "tingkat": "7",
+      "rombel": "B",
+      "kelas": "7B"
+    },
+    {
+      "id": "st_6",
+      "namaSiswa": "Fajar Nugroho",
+      "jenisKelamin": "Laki-laki",
+      "tingkat": "8",
+      "rombel": "A",
+      "kelas": "8A"
+    },
+    {
+      "id": "st_7",
+      "namaSiswa": "Nabila Azzahra",
+      "jenisKelamin": "Perempuan",
+      "tingkat": "8",
+      "rombel": "A",
+      "kelas": "8A"
+    },
+    {
+      "id": "st_8",
+      "namaSiswa": "Rafi Ramadhan",
+      "jenisKelamin": "Laki-laki",
+      "tingkat": "9",
+      "rombel": "A",
+      "kelas": "9A"
+    }
+  ],
+  "teachers": [
+    {
+      "id": "t_4",
+      "namaGuru": "Ahmad Wijaya, S.Pd.",
+      "jenisKelamin": "Laki-laki",
+      "guruMapel": "Bahasa Inggris"
+    },
+    {
+      "id": "t_1",
+      "namaGuru": "Budi Santoso, S.Pd.",
+      "jenisKelamin": "Laki-laki",
+      "guruMapel": "Bahasa Indonesia"
+    },
+    {
+      "id": "t_2",
+      "namaGuru": "Dewi Lestari, M.Pd.",
+      "jenisKelamin": "Perempuan",
+      "guruMapel": "Ilmu Pengetahuan Alam"
+    },
+    {
+      "id": "t_3",
+      "namaGuru": "Siti Rahayu, S.Pd.",
+      "jenisKelamin": "Perempuan",
+      "guruMapel": "Matematika"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "s_2",
+      "kodeMapel": "BIN",
+      "pelajaran": "Bahasa Indonesia"
+    },
+    {
+      "id": "s_4",
+      "kodeMapel": "ING",
+      "pelajaran": "Bahasa Inggris"
+    },
+    {
+      "id": "s_3",
+      "kodeMapel": "IPA",
+      "pelajaran": "Ilmu Pengetahuan Alam"
+    },
+    {
+      "id": "s_1",
+      "kodeMapel": "MTK",
+      "pelajaran": "Matematika"
+    }
+  ],
+  "classes": [
+    {
+      "id": "kls_7acf610b",
+      "kodeKelas": "7A",
+      "tingkat": "7",
+      "rombel": "A"
+    },
+    {
+      "id": "kls_453da95d",
+      "kodeKelas": "7B",
+      "tingkat": "7",
+      "rombel": "B"
+    },
+    {
+      "id": "kls_7b912ed3",
+      "kodeKelas": "7C",
+      "tingkat": "7",
+      "rombel": "C"
+    },
+    {
+      "id": "kls_21cd3a6f",
+      "kodeKelas": "7D",
+      "tingkat": "7",
+      "rombel": "D"
+    },
+    {
+      "id": "kls_c6c892df",
+      "kodeKelas": "8A",
+      "tingkat": "8",
+      "rombel": "A"
+    },
+    {
+      "id": "kls_5a3b1a7b",
+      "kodeKelas": "8B",
+      "tingkat": "8",
+      "rombel": "B"
+    },
+    {
+      "id": "kls_5a5d273b",
+      "kodeKelas": "8C",
+      "tingkat": "8",
+      "rombel": "C"
+    },
+    {
+      "id": "kls_cacd3e77",
+      "kodeKelas": "8D",
+      "tingkat": "8",
+      "rombel": "D"
+    },
+    {
+      "id": "kls_6cc266d4",
+      "kodeKelas": "9A",
+      "tingkat": "9",
+      "rombel": "A"
+    },
+    {
+      "id": "kls_a3da5ee3",
+      "kodeKelas": "9B",
+      "tingkat": "9",
+      "rombel": "B"
+    },
+    {
+      "id": "kls_693f0a22",
+      "kodeKelas": "9C",
+      "tingkat": "9",
+      "rombel": "C"
+    },
+    {
+      "id": "kls_90dd314a",
+      "kodeKelas": "9D",
+      "tingkat": "9",
+      "rombel": "D"
+    }
+  ],
+  "teacherSubjects": [
+    {
+      "id": "ts_3",
+      "teacherId": "t_1",
+      "namaGuru": "Budi Santoso, S.Pd.",
+      "jenisKelamin": "Laki-laki",
+      "guruMapel": "Bahasa Indonesia",
+      "subjectId": "s_2",
+      "kodeMapel": "BIN",
+      "pelajaran": "Bahasa Indonesia",
+      "kelas": "7A",
+      "kurikulum": "Kurikulum Merdeka",
+      "tugasTambahan": "Wali Kelas 8A"
+    },
+    {
+      "id": "ts_4",
+      "teacherId": "t_2",
+      "namaGuru": "Dewi Lestari, M.Pd.",
+      "jenisKelamin": "Perempuan",
+      "guruMapel": "Ilmu Pengetahuan Alam",
+      "subjectId": "s_3",
+      "kodeMapel": "IPA",
+      "pelajaran": "Ilmu Pengetahuan Alam",
+      "kelas": "7A",
+      "kurikulum": "Kurikulum Merdeka",
+      "tugasTambahan": "Kepala Lab IPA"
+    },
+    {
+      "id": "ts_1",
+      "teacherId": "t_3",
+      "namaGuru": "Siti Rahayu, S.Pd.",
+      "jenisKelamin": "Perempuan",
+      "guruMapel": "Matematika",
+      "subjectId": "s_1",
+      "kodeMapel": "MTK",
+      "pelajaran": "Matematika",
+      "kelas": "7A",
+      "kurikulum": "Kurikulum Merdeka",
+      "tugasTambahan": "Wali Kelas 7A"
+    },
+    {
+      "id": "ts_2",
+      "teacherId": "t_3",
+      "namaGuru": "Siti Rahayu, S.Pd.",
+      "jenisKelamin": "Perempuan",
+      "guruMapel": "Matematika",
+      "subjectId": "s_1",
+      "kodeMapel": "MTK",
+      "pelajaran": "Matematika",
+      "kelas": "7B",
+      "kurikulum": "Kurikulum Merdeka",
+      "tugasTambahan": "Wali Kelas 7A"
+    }
+  ],
+  "homeroomTeachers": [
+    {
+      "id": "hr_2",
+      "teacherId": "t_1",
+      "namaGuru": "Budi Santoso, S.Pd.",
+      "jenisKelamin": "Laki-laki",
+      "guruMapel": "Bahasa Indonesia",
+      "kelas": "8A",
+      "rombel": "A",
+      "tugasTambahan": "Wali Kelas 8A"
+    },
+    {
+      "id": "hr_1",
+      "teacherId": "t_3",
+      "namaGuru": "Siti Rahayu, S.Pd.",
+      "jenisKelamin": "Perempuan",
+      "guruMapel": "Matematika",
+      "kelas": "7A",
+      "rombel": "A",
+      "tugasTambahan": "Wali Kelas 7A"
+    }
+  ],
+  "journals": [],
+  "kktpSettings": [],
+  "grades": [],
+  "attendance": []
+}

@@ -1,0 +1,6 @@
+{
+  "name": "SiApgus — Sistem Aplikasi Guru Sekolah",
+  "description": "Sistem Aplikasi Guru Sekolah terintegrasi untuk manajemen siswa, guru, mata pelajaran, wali kelas, jurnal pembelajaran, absensi, penilaian, dan rapor online.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
